@@ -43,6 +43,7 @@ public final class AssuranceStudioService {
         if (source == null || source.isBlank() || source.length() > MAX_SOURCE_CHARS)
             throw new IllegalArgumentException("El contrato debe contener entre 1 y 1.000.000 caracteres.");
         Path request = null;
+        Process process = null;
         try {
             request = Files.createTempDirectory("smacly-assurance-");
             Path runtime = request.resolve("runtime");
@@ -51,14 +52,20 @@ public final class AssuranceStudioService {
             Files.writeString(contract, source, StandardCharsets.UTF_8, StandardOpenOption.CREATE_NEW);
             Path output = request.resolve("report.json");
             Path errors = request.resolve("engine.log");
-            Process process = new ProcessBuilder(node, runtime.resolve("cli_assurance.mjs").toString(),
+            process = new ProcessBuilder(node, runtime.resolve("cli_assurance.mjs").toString(),
                     "--project", contract.toString(), "--host", "smacly", "--solc",
                     "--solc-path", solc, "--semantic-graph")
                     .directory(request.toFile()).redirectOutput(output.toFile()).redirectError(errors.toFile()).start();
-            if (!process.waitFor(65, TimeUnit.SECONDS)) {
-                process.destroyForcibly();
-                process.waitFor();
-                throw new AnalysisException("Assurance excedió el tiempo de análisis.");
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(65);
+            while (!process.waitFor(250, TimeUnit.MILLISECONDS)) {
+                if (Files.size(output) > MAX_REPORT_BYTES || Files.size(errors) > 1_000_000) {
+                    stopProcessTree(process);
+                    throw new AnalysisException("La salida de Assurance supera el límite permitido.");
+                }
+                if (System.nanoTime() >= deadline) {
+                    stopProcessTree(process);
+                    throw new AnalysisException("Assurance excedió el tiempo de análisis.");
+                }
             }
             if (process.exitValue() != 0) {
                 String detail = Files.size(errors) > 4_000 ? "" : Files.readString(errors, StandardCharsets.UTF_8).trim();
@@ -73,8 +80,14 @@ public final class AssuranceStudioService {
         } catch (IOException failure) {
             throw new AnalysisException("No se pudo ejecutar Assurance. Comprueba los runtimes Node y solc del servidor.", failure);
         } finally {
+            if (process != null && process.isAlive()) stopProcessTree(process);
             if (request != null) removeTemporaryDirectory(request);
         }
+    }
+
+    private static void stopProcessTree(Process process) {
+        process.descendants().forEach(ProcessHandle::destroyForcibly);
+        process.destroyForcibly();
     }
 
     private void unpackRuntime(Path root) throws IOException {
