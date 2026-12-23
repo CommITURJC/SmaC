@@ -259,6 +259,14 @@
       </div>
 
       <div class="editor-menu">
+        <button type="button" class="editor-menu-btn">SmaC Studios</button>
+        <div class="editor-menu-opciones">
+          <button type="button" onclick="abrirEstudioSmaCly('assurance')">Assurance Studio</button>
+          <button type="button" onclick="abrirEstudioSmaCly('deployment')">Deployment Studio</button>
+        </div>
+      </div>
+
+      <div class="editor-menu">
         <button type="button" class="editor-menu-btn" onclick="window.location.href='home.html'">🏠 Home</button>
       </div>
     </div>
@@ -286,6 +294,20 @@
   </table>
 
   <script>
+    function abrirEstudioSmaCly(tipo) {
+      try {
+        var code = SolidityGenerator.workspaceToCode(workspace);
+        if (!code || !code.trim()) {
+          if (typeof mostrarMensajeEditor === 'function') mostrarMensajeEditor('SmaC Studios', 'No Solidity code was generated', true);
+          return;
+        }
+        var destino = tipo === 'deployment' ? 'deployment' : 'assurance';
+        sessionStorage.setItem('smacly.' + destino + '.source.v1', code);
+        window.open('/' + destino + '-studio.html', '_blank');
+      } catch (error) {
+        if (typeof mostrarMensajeEditor === 'function') mostrarMensajeEditor('SmaC Studios', error.message, true);
+      }
+    }
     function prepararMenusEditor() {
       var menus = document.querySelectorAll('.editor-menu');
       var i = 0;

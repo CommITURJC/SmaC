@@ -54,11 +54,13 @@ public class SecurityConfig {
                 //HOME DE LA APLICACIÓN
                 .requestMatchers("/home.html").hasAnyAuthority("USER", "PROFESSOR", "ADMIN")
                 .requestMatchers("/editor.html").hasAnyAuthority("USER", "PROFESSOR", "ADMIN")
+                .requestMatchers("/assurance-studio.html", "/deployment-studio.html").hasAnyAuthority("USER", "PROFESSOR", "ADMIN")
                 .requestMatchers("/edicion_datos_usuario.html").hasAnyAuthority("USER", "PROFESSOR", "ADMIN")
                 .requestMatchers("/workspaces.html").hasAnyAuthority("USER", "PROFESSOR", "ADMIN")
                 .requestMatchers("/gestion_usuarios.html").hasAnyAuthority("PROFESSOR", "ADMIN")
                 //COMPILER & LOGS SMART CONTRACTS (SOLIDITY & VYPER)
                 .requestMatchers(HttpMethod.POST, "/api/compilarSolidity").authenticated()
+                .requestMatchers(HttpMethod.POST, "/api/assurance/analyze").authenticated()
                 .requestMatchers(HttpMethod.POST, "/api/compilarVyper").authenticated()
                 .requestMatchers(HttpMethod.POST, "/api/registrarLogs").authenticated()
 
